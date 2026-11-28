@@ -6,7 +6,7 @@ together with the data the router computed for every waypoint: arrival time,
 wind, boat speed, waves, tacks, engine and night legs. A boat marker moves
 along the route with time, either live or stepped through by hand.
 
-The plugin was created to display routes created by [40kn Sail Router](https://www.40kn.com) 
+The plugin was created to display routes exported by [40kn Sail Router](https://www.40kn.com) 
 but can also display GPX routes from other route planning software.
 
 The route is drawn as a separate reference layer. AvNav's own active route is
@@ -149,8 +149,8 @@ those on for a route that carries current.
 ## GPX format
 
 The plugin reads a `<rte>` (or, failing that, a `<trk>`) whose points carry a
-`<time>` element and extensions in the namespace `urn:weather-router:gpx:2`
-like created by [40kn Sail Router](https://www.40kn.com):
+`<time>` element and extensions in the namespace `urn:weather-router:gpx:2` 
+such as those created by [40kn Sail Router](https://www.40kn.com):
 
 ```xml
 <gpx xmlns="http://www.topografix.com/GPX/1/1" xmlns:wr="urn:weather-router:gpx:2">
