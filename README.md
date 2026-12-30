@@ -16,42 +16,87 @@ never touched.
 
 ## Requirements
 
-- AvNav 
+- AvNav on Linux/Raspberry Pi or Android, `release-20261102` or newer. On Linux
+  the plugin also runs on older releases such as `release-20250822`.
 - A GPX file whose route points carry a `<time>`, ideally with the
-  weather-routing extensions described below.
+  [weather-routing extensions](#gpx-format).
 
-## Installation
+## Getting started
 
-Upload the release zip file from within AvNav in the Plugins menu.
+Three steps from a fresh AvNav to a route on the chart. The first two are only
+needed once.
 
-On older AvNav versions you need to copy it manually:
-1. Copy the `weather-route-viewer` directory into AvNav's plugin directory:
+### 1. Install the plugin
 
-   ```
-   sudo cp -r weather-route-viewer /var/lib/avnav/plugins/
-   ```
+1. Download the zip file of the
+   [latest release](https://github.com/pozoo/avnav-weather-route-viewer-plugin/releases/latest).
+   Do not unpack it.
+2. In AvNav open **Menu > Plugins**, click **Upload** and pick the zip file.
 
-2. Restart AvNav.
+`user-weather-route-viewer` now appears in the list of plugins. On an older
+AvNav without this upload, see [manual installation](#manual-installation).
 
-After that add the widgets to the layout, see below.
+### 2. Add the widgets
 
-## Usage
+The plugin brings three widgets. They only show up once they are part of your
+layout:
 
-### 1. Upload the route
+| Widget | What it does | Where it goes |
+|---|---|---|
+| **WRRouteLayer** | draws the route on the chart | on the map |
+| **WRRouteControl** | selected time and waypoint, ◀ / ▶ to step through the route, **LIVE** to return to the current time | in a panel beside the chart |
+| **WRRoutePoint** | the router's data for the current waypoint | in a panel beside the chart |
 
-In AvNav's main menu open **CSS, JS, User Apps**, then **Upload file** in the
-**User Files** column and pick the `.gpx` file. The plugin reads the route from
-there. Do not import it as a normal AvNav route: AvNav strips the times and
-extensions on import.
+1. Open **Menu > Layouts** and click **Edit**. AvNav's own layouts are
+   read-only, so it may ask for a new name first: enter one, e.g. `weather`,
+   and click **Ok**. The map opens with a red border.
+2. Add the route layer: click **On Map**, then **Add**. Click the **New Widget**
+   line, choose **WRRouteLayer** and click **Insert**. Close the *Map Widgets*
+   dialog with **Ok**.
+3. Add the control: click an empty spot in the panel left of the chart. Click
+   the **New Widget** line, choose **WRRouteControl** and click **Insert**.
+4. Do the same for **WRRoutePoint**.
+5. Click **Finished**, then **Ok** to save the layout.
 
-The plugin checks the user files every 10 seconds. When the route is
-recalculated, upload the new file under the same name and the chart follows
-within a few seconds; no reload is needed.
+The widgets work without any further settings; the [parameters](#parameters)
+are there to adapt them. On other displays, select the same layout under
+**Menu > Layouts**.
 
-#### Uploading from an iPhone
+### 3. Upload a route
 
-AvNav takes the file over HTTP, so an iOS Shortcut can upload a route straight
-from the phone:
+1. Open **Menu > CSS, JS, User Apps**, click **Upload file** in the **User
+   Files** column and pick the `.gpx` file.
+2. Go back to the map with **Menu > Navigation**. The route is there; move the
+   chart to its area if you do not see it.
+
+Do not import the file under **Routes**: AvNav strips the times and extensions
+there.
+
+## On the chart
+
+The map layer shows the route line, a dot and the arrival time at every
+waypoint, wind barbs for the true wind at the boat, a gold diamond at each tack or
+gybe, dashed stretches where the router assumed engine, and the boat marker.
+In live mode the marker sits where the boat should be right now. With ◀ / ▶
+it jumps from waypoint to waypoint and the detail widget follows.
+
+Times are shown in the browser's local time zone, like all other AvNav
+widgets. Speeds and directions use AvNav's own formatters.
+
+## Updating the route
+
+Upload the new file the same way. By default the plugin shows the newest `.gpx`
+in the user files, so the file name does not matter. To pin it to one file or a
+group of files, set [`routeFile`](#parameters).
+
+The plugin looks for a new or changed file each time the map opens and every 10
+seconds while it is open. A route uploaded from another device therefore shows
+up on its own; no reload is needed.
+
+### Uploading from an iPhone
+
+When AvNav runs on another machine, such as a Raspberry Pi, it takes the file
+over HTTP. An iOS Shortcut can then upload a route straight from the phone:
 
 1. New shortcut, action **Get File** (Files) with *Show Document Picker* on.
 2. Action **Get Contents of URL**
@@ -93,31 +138,6 @@ http://<avnav>/viewer/avnav_navi.php?request=list&type=user
 
 To share the file into the shortcut instead, turn on **Show in Share Sheet**
 in its details and make sure *Share Sheet Types* includes **Files**.
-
-### 2. Add the widgets to a layout
-
-Open the main menu, choose **Layouts** and edit the current layout.
-
-- **WRRouteLayer** draws the route on the chart. It is a map widget: click
-  **On Map** in the edit toolbar, then **+** and select it.
-- **WRRouteControl** shows the selected time and waypoint, with ◀ / ▶ buttons
-  to step through the route and a **LIVE** button to return to the current
-  time. Add it to a normal widget panel.
-- **WRRoutePoint** shows the router's data for the current waypoint. Add it
-  to a normal widget panel.
-
-Click **Finished** to save the layout.
-
-### 3. On the chart
-
-The map layer shows the route line, a dot and the arrival time at every
-waypoint, wind barbs for the true wind at the boat, a gold diamond at each tack or
-gybe, dashed stretches where the router assumed engine, and the boat marker.
-In live mode the marker sits where the boat should be right now. With ◀ / ▶
-it jumps from waypoint to waypoint and the detail widget follows.
-
-Times are shown in the browser's local time zone, like all other AvNav
-widgets. Speeds and directions use AvNav's own formatters.
 
 ## Parameters
 
@@ -190,10 +210,22 @@ switches in the layout editor decide as before.
 
 ## Troubleshooting
 
-- **Nothing on the chart**: check that a `.gpx` file is in the user files and
+- **Nothing on the chart**: move the chart to the area of the route. Then check that a `.gpx` file is in the user files and
   that WRRouteLayer is in the layout's map widgets. A `routeFile` without
   wildcards must match the file name exactly (case included); a name that does
   not exist shows nothing rather than some other file.
 - **Widgets missing**: they only appear after being added to a layout.
 - The plugin logs messages prefixed `WR:` to the browser console.
 
+## Manual installation
+
+For older AvNav versions on Linux that cannot upload a plugin:
+
+1. Unpack the release zip and copy the `weather-route-viewer` directory into
+   AvNav's plugin directory:
+
+   ```
+   sudo cp -r weather-route-viewer /var/lib/avnav/plugins/
+   ```
+
+2. Restart AvNav and continue with [adding the widgets](#2-add-the-widgets).

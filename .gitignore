@@ -7,3 +7,7 @@ todo.md
 CLAUDE.md
 *.gpx
 test/
+tmp/
+.devcontainer/
+Bildschirmfoto*.png
+barb-colour-candidates.png
