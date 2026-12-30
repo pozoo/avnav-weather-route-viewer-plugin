@@ -1,0 +1,21 @@
+{
+  "name": "AvNav Weather Route Viewer",
+  "build": { "dockerfile": "Dockerfile" },
+  "remoteUser": "vscode",
+  "init": true,
+  // this repository is mounted at /workspaces/<directory name> by default;
+  // AvNav's own data (/var/lib/avnav) stays inside the container
+
+  // AvNav loads the plugin straight from the mounted sources
+  "containerEnv": {
+    "PLUGIN_DIR": "${containerWorkspaceFolder}/weather-route-viewer"
+  },
+
+  "postCreateCommand": "if [ -f test/package.json ] && [ ! -d test/node_modules ]; then npm ci --prefix test; fi",
+  "postStartCommand": "setsid nohup /startavnav.sh > /tmp/avnav-start.log 2>&1 < /dev/null & sleep 1",
+
+  "forwardPorts": [8080],
+  "portsAttributes": {
+    "8080": { "label": "AvNav" }
+  }
+}
