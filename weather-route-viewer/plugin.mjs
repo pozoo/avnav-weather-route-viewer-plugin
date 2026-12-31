@@ -544,14 +544,13 @@ export function createPlugin(api) {
     // formatSpeed itself, via unitFromParameters(), with the very same
     // (empty) parameter list used to render the number - never derive it
     // from the GPX's own declared unit, which need not agree.
-    // Falls back to the GPX/default unit text when there is no api
-    // or this AvNav build predates unitFromParameters.
+    // AvNav builds that predate unitFromParameters always render knots here.
+    // Only without a formatter is the number unconverted and keeps the GPX's
+    // own unit.
     function speedUnitSuffix(rawUnit) {
-        if (hasFormatter('formatSpeed') && typeof api.formatter.formatSpeed.unitFromParameters === 'function') {
-            var u = api.formatter.formatSpeed.unitFromParameters([]);
-            if (u) return ' ' + u;
-        }
-        return rawUnitSuffix(rawUnit);
+        if (!hasFormatter('formatSpeed')) return rawUnitSuffix(rawUnit);
+        var unitFn = api.formatter.formatSpeed.unitFromParameters;
+        return ' ' + ((typeof unitFn === 'function' && unitFn([])) || 'kn');
     }
 
     // direction/speed/decimal fields go through api.formatter when
@@ -572,10 +571,30 @@ export function createPlugin(api) {
     // wrong number (kn fed in as if it were m/s comes out ~1.94x too high).
     var SPEED_TO_MS = { kn: 1852 / 3600, 'km/h': 1 / 3.6, 'm/s': 1, mph: 0.44704 };
 
+    // unknown units count as knots, see unknownSpeedUnits()
+    function speedFactor(rawUnit) {
+        return SPEED_TO_MS[rawUnit] || SPEED_TO_MS.kn;
+    }
+
+    // for the wind barbs, which are defined in knots. A value that already is
+    // in knots is passed through untouched, so that no rounding error can move
+    // it across a barb's 2.5 kn boundary.
+    function toKnots(v, rawUnit) {
+        var factor = speedFactor(rawUnit);
+        return factor === SPEED_TO_MS.kn ? v : v * factor / SPEED_TO_MS.kn;
+    }
+
+    // the speed fields whose declared unit is not one we can convert, as
+    // 'key="unit"' - for a log message when the route is loaded.
+    function unknownSpeedUnits(units) {
+        return Object.keys(units || {}).filter(function (key) {
+            return FIELD_KIND[key] === 'speed' && !SPEED_TO_MS[units[key]];
+        }).map(function (key) { return key + '="' + units[key] + '"'; });
+    }
+
     function fmtSpeedNum(v, decimals, rawUnit) {
         if (hasFormatter('formatSpeed')) {
-            var factor = SPEED_TO_MS[rawUnit] || SPEED_TO_MS.kn;
-            return api.formatter.formatSpeed(v * factor).trim();
+            return api.formatter.formatSpeed(v * speedFactor(rawUnit)).trim();
         }
         return decimals ? v.toFixed(decimals) : String(Math.round(v));
     }
@@ -1111,9 +1130,11 @@ export function createPlugin(api) {
     // draws a wind barb at p, shaft pointing in the true direction the wind
     // comes from (twdDeg). Halo pass first (like the labels), then the
     // colored shapes on top, so barbs stay legible over any chart.
-    function drawBarb(ctx, style, context, p, twdDeg, speedKn, mapRotation, preRotated, scale) {
+    // The feathers point towards the low pressure, which is on the other side
+    // of the wind south of the equator - so barbs are mirrored there (WMO).
+    function drawBarb(ctx, style, context, p, twdDeg, speedKn, mapRotation, preRotated, scale, southern) {
         var feathers = barbFeathers(speedKn);
-        var geo = barbGeometry(feathers, { scale: scale });
+        var geo = barbGeometry(feathers, { scale: scale, side: southern ? -1 : 1 });
         var angle = shapeRotation((twdDeg || 0) * Math.PI / 180, mapRotation, preRotated);
         ctx.save();
         ctx.translate(p[0], p[1]);
@@ -1315,8 +1336,9 @@ export function createPlugin(api) {
             barbIdx.forEach(function (i) {
                 var pt = points[i];
                 if (pt.tws == null || pt.twd == null) return;
-                drawBarb(ctx, style, context, px[i], pt.twd, pt.tws, mapRotation, preRotated, scale);
-                barbs.push(barbFootprint(px[i], pt.twd, pt.tws, mapRotation, preRotated, scale));
+                var tws = toKnots(pt.tws, route.units && route.units.tws);
+                drawBarb(ctx, style, context, px[i], pt.twd, tws, mapRotation, preRotated, scale, pt.lat < 0);
+                barbs.push(barbFootprint(px[i], pt.twd, tws, mapRotation, preRotated, scale));
             });
         }
 
@@ -1470,6 +1492,8 @@ export function createPlugin(api) {
             state.scrubTime = pts[idx].t;
         }
         log('WR: loaded ' + item.name + ' (' + pts.length + ' points)');
+        var unknown = unknownSpeedUnits(route.units);
+        if (unknown.length) log('WR: unknown speed unit treated as knots: ' + unknown.join(', '));
     }
 
     // the user file list. This is AvNav's compatibility URL, not the newer
@@ -1909,6 +1933,8 @@ export function createPlugin(api) {
         routeLayerParameters: routeLayerParameters,
         splitValue: splitValue,
         speedUnitSuffix: speedUnitSuffix,
+        toKnots: toKnots,
+        unknownSpeedUnits: unknownSpeedUnits,
         rawUnitSuffix: rawUnitSuffix,
         flagRuns: flagRuns,
         hexToRgba: hexToRgba,

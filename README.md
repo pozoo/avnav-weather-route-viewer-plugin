@@ -195,6 +195,10 @@ such as those created by [40kn Sail Router](https://www.40kn.com):
 All fields are optional; missing values are shown as a dash. `night` and
 `engine` are `0`/`1`, `maneuver` is a word such as `tack`.
 
+`wr:units` names the unit of each field. Speeds can be in `kn`, `m/s`, `km/h` or
+`mph` and are converted; without a unit, or with an unknown one, they are taken
+as knots. Directions are always in degrees.
+
 ### Routes without the extensions
 
 A plain GPX whose points carry only a position and a `<time>` - LuckGrib's
@@ -215,7 +219,10 @@ switches in the layout editor decide as before.
   wildcards must match the file name exactly (case included); a name that does
   not exist shows nothing rather than some other file.
 - **Widgets missing**: they only appear after being added to a layout.
-- The plugin logs messages prefixed `WR:` to the browser console.
+- The plugin logs messages prefixed `WR:` to the browser console, for example
+  when no route file is found or a speed unit is unknown. AvNav only shows them
+  when it is opened with `?log=1` at the end of the address
+  (`…/avnav_viewer.html?log=1`).
 
 ## Manual installation
 
